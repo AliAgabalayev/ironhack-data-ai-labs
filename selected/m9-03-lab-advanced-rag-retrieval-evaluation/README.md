@@ -4,6 +4,6 @@ Selected material from my submission. Data, model weights and course templates a
 
 **Files:** [advanced_rag_eval.py](advanced_rag_eval.py), [eval_results.md](eval_results.md).
 
-[Full solution commit](https://github.com/AliAgabalayev/m9-03-lab-advanced-rag-retrieval-evaluation/tree/0f6ba64bbb395176c8643fa32bf03f99bfded877) · [Original submission PR](https://github.com/Data-AI-IDDA/m9-03-lab-advanced-rag-retrieval-evaluation/pull/20)
+[Full solution commit](https://github.com/AliAgabalayev/m9-03-lab-advanced-rag-retrieval-evaluation/tree/0f6ba64bbb395176c8643fa32bf03f99bfded877) · [Original submission PR](https://github.com/Data-AI-IDDA/m9-03-lab-advanced-rag-retrieval-evaluation/pull/20) · [Original course repo](https://github.com/Data-AI-IDDA/m9-03-lab-advanced-rag-retrieval-evaluation)
 
 The evaluation script expects the corpus and dependencies from the linked full submission. The optional faithfulness run was not measured in the original report.

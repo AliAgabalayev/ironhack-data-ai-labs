@@ -30,5 +30,5 @@ Selected coursework and original submission links from my Ironhack Data & AI boo
 
 ## Sources and scope
 
-Each module links to my exact solution commit and the original PR on the course repository. Selected artifacts are copied here; the full submissions and PR discussions stay at their original locations.
+Each module links to my exact solution commit, the original submission PR, and the original course repository as separate destinations. The course repository is a fallback for the assignment context, not a copy of my submitted solution. Selected artifacts are copied here; the full submissions and PR discussions stay at their original locations.
 Course prompts, data and model weights are not mirrored. The selected artifacts are coursework, and results should be read in that context.
