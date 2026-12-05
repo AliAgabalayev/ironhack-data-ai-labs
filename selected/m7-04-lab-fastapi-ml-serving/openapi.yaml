@@ -1,0 +1,501 @@
+openapi: 3.1.0
+info:
+  title: Vision Moderation as a Service
+  version: 1.0.0
+  description: >
+    Public API for Vision Moderation as a Service — classifies uploaded images
+    for prohibited content. Partner customers integrate it into their upload flows.
+    Inputs are JPEG/PNG/WebP images up to 5 MB. The model returns the top K labels
+    with calibrated probabilities, K configurable per request (1–10, default 5).
+servers:
+  - url: https://api.visionmod.example.com
+    description: Production
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /v1/predict:
+    post:
+      summary: Synchronous single-image prediction
+      operationId: predictSingle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PredictRequest'
+      responses:
+        '200':
+          description: Prediction result
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/XRequestID'
+            X-Model-Version:
+              $ref: '#/components/headers/XModelVersion'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PredictResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /v1/predict-batch:
+    post:
+      summary: Synchronous batch prediction (up to 32 images)
+      operationId: predictBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchPredictRequest'
+      responses:
+        '200':
+          description: Batch prediction results keyed by caller-supplied ID
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/XRequestID'
+            X-Model-Version:
+              $ref: '#/components/headers/XModelVersion'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchPredictResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /v1/predict-async:
+    post:
+      summary: Async prediction — accepts an image and returns a job ID immediately
+      operationId: predictAsync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PredictRequest'
+      responses:
+        '202':
+          description: Job accepted; poll GET /v1/predictions/{job_id} for the result
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/XRequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncSubmitResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /v1/predictions/{job_id}:
+    get:
+      summary: Retrieve async prediction result
+      operationId: getAsyncResult
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Job ID returned by POST /v1/predict-async
+      responses:
+        '200':
+          description: Job completed — prediction result available
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/XRequestID'
+            X-Model-Version:
+              $ref: '#/components/headers/XModelVersion'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncResult'
+        '202':
+          description: Job still in progress (queued or running)
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/XRequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: >
+        API key issued per tenant. The tenant identity is derived server-side
+        from the key; it must not be included in the request body.
+
+  headers:
+    XRequestID:
+      description: Unique identifier for the request, useful for debugging and support
+      required: true
+      schema:
+        type: string
+        format: uuid
+        example: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+    XModelVersion:
+      description: Version string of the model that produced the prediction
+      required: true
+      schema:
+        type: string
+        example: "visionmod-2.4.1"
+
+  schemas:
+    Label:
+      type: object
+      required:
+        - label
+        - score
+      properties:
+        label:
+          type: string
+          description: Moderation label name
+          example: "safe"
+        score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: Calibrated probability for this label
+          example: 0.9721
+
+    PredictRequest:
+      type: object
+      required:
+        - image
+      properties:
+        image:
+          type: string
+          contentEncoding: base64
+          contentMediaType: image/jpeg
+          description: >
+            Base64-encoded image. Accepted MIME types: image/jpeg, image/png, image/webp.
+            Maximum decoded size: 5 MB.
+          example: "/9j/4AAQSkZJRgABAQEASABIAAD..."
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+          description: Number of top labels to return (1–10)
+
+    PredictResponse:
+      type: object
+      required:
+        - predictions
+        - request_id
+        - model_version
+      properties:
+        predictions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+        model_version:
+          type: string
+          description: Version of the model that produced this result
+          example: "visionmod-2.4.1"
+        request_id:
+          type: string
+          format: uuid
+          example: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    BatchImageItem:
+      type: object
+      required:
+        - id
+        - image
+      properties:
+        id:
+          type: string
+          description: Caller-supplied identifier; echoed verbatim in the response key
+          example: "img-001"
+        image:
+          type: string
+          contentEncoding: base64
+          contentMediaType: image/jpeg
+          description: >
+            Base64-encoded image. Accepted MIME types: image/jpeg, image/png, image/webp.
+            Maximum decoded size: 5 MB per item.
+          example: "/9j/4AAQSkZJRgABAQEASABIAAD..."
+
+    BatchPredictRequest:
+      type: object
+      required:
+        - images
+      properties:
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchImageItem'
+          minItems: 1
+          maxItems: 32
+          description: Between 1 and 32 images per call
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+          description: Number of top labels to return per image
+
+    BatchItemResult:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: Caller-supplied ID echoed from the request
+          example: "img-001"
+        predictions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+          description: Present when the item succeeded; omitted on failure
+        error:
+          description: Present when the item failed; null on success
+          oneOf:
+            - $ref: '#/components/schemas/Error'
+            - type: 'null'
+
+    BatchPredictResponse:
+      type: object
+      required:
+        - results
+        - request_id
+        - model_version
+        - failed_count
+      properties:
+        results:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/BatchItemResult'
+          description: Results map keyed by caller-supplied image ID
+        model_version:
+          type: string
+          example: "visionmod-2.4.1"
+        request_id:
+          type: string
+          format: uuid
+          example: "b7cc289e-9bf0-4998-aa23-bdf5f7654113"
+        failed_count:
+          type: integer
+          minimum: 0
+          description: Number of images that failed to process
+          example: 1
+
+    AsyncSubmitResponse:
+      type: object
+      required:
+        - job_id
+        - status
+        - request_id
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          description: Unique identifier for the async job; use it to poll for results
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        status:
+          type: string
+          enum:
+            - queued
+          example: "queued"
+        request_id:
+          type: string
+          format: uuid
+          example: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    AsyncResult:
+      type: object
+      required:
+        - job_id
+        - status
+        - request_id
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - done
+            - failed
+          example: "done"
+        predictions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+          description: Present when status is "done"
+        error:
+          description: Present when status is "failed"
+          oneOf:
+            - $ref: '#/components/schemas/Error'
+            - type: 'null'
+        model_version:
+          type: string
+          description: Present when status is "done"
+          example: "visionmod-2.4.1"
+        request_id:
+          type: string
+          format: uuid
+          example: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - request_id
+      properties:
+        code:
+          type: string
+          description: Machine-readable error code
+          example: "PAYLOAD_TOO_LARGE"
+        message:
+          type: string
+          description: Human-readable error description
+          example: "Image exceeds the 5 MB limit"
+        request_id:
+          type: string
+          format: uuid
+          example: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+  responses:
+    BadRequest:
+      description: Malformed request body or invalid parameter
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/XRequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "BAD_REQUEST"
+            message: "Request body is missing or malformed JSON"
+            request_id: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    Unauthorized:
+      description: Missing or invalid API key
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/XRequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "UNAUTHORIZED"
+            message: "Invalid or missing X-API-Key header"
+            request_id: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    PayloadTooLarge:
+      description: Image or batch payload exceeds the 5 MB per-image limit
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/XRequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "PAYLOAD_TOO_LARGE"
+            message: "Image exceeds the 5 MB limit"
+            request_id: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    UnprocessableEntity:
+      description: Semantic validation failed (e.g. unsupported image format, corrupt file)
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/XRequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "UNPROCESSABLE_IMAGE"
+            message: "Image format not supported; accepted formats are JPEG, PNG, WebP"
+            request_id: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/XRequestID'
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema:
+            type: integer
+            example: 30
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "RATE_LIMIT_EXCEEDED"
+            message: "Too many requests; retry after 30 seconds"
+            request_id: "a3bb189e-8bf9-3888-9912-ace4e6543002"
+
+    ServiceUnavailable:
+      description: Model or infrastructure temporarily unavailable
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/XRequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "SERVICE_UNAVAILABLE"
+            message: "The prediction service is temporarily unavailable; please retry"
+            request_id: "a3bb189e-8bf9-3888-9912-ace4e6543002"
