@@ -4,6 +4,6 @@ Selected material from my submission. Data, model weights and course templates a
 
 **Files:** [embeddings_search.py](embeddings_search.py).
 
-[Full solution commit](https://github.com/AliAgabalayev/m9-01-lab-embeddings-vector-search/tree/f311ae3eced19fc38a34b89114cafb24bebf8f3d) · [Original submission PR](https://github.com/Data-AI-IDDA/m9-01-lab-embeddings-vector-search/pull/31) · [Original course repo](https://github.com/Data-AI-IDDA/m9-01-lab-embeddings-vector-search)
+[Submitted changes](https://github.com/Data-AI-IDDA/m9-01-lab-embeddings-vector-search/pull/31/files) · [Original submission PR](https://github.com/Data-AI-IDDA/m9-01-lab-embeddings-vector-search/pull/31) · [Original course repo](https://github.com/Data-AI-IDDA/m9-01-lab-embeddings-vector-search)
 
-This excerpt uses the corpus and dependencies in the linked full submission.
+This excerpt uses the corpus and dependencies in the linked submission and original course repository.

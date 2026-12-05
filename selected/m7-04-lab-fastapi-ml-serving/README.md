@@ -4,4 +4,4 @@ Selected material from my submission. Data, model weights and course templates a
 
 **Files:** [DECISIONS.md](DECISIONS.md), [openapi.yaml](openapi.yaml).
 
-[Full solution commit](https://github.com/AliAgabalayev/m7-04-lab-fastapi-ml-serving/tree/36f398620af429d2295b13e4b14942bf4162b03c) · [Original submission PR](https://github.com/Data-AI-IDDA/m7-04-lab-fastapi-ml-serving/pull/26) · [Original course repo](https://github.com/Data-AI-IDDA/m7-04-lab-fastapi-ml-serving)
+[Submitted changes](https://github.com/Data-AI-IDDA/m7-04-lab-fastapi-ml-serving/pull/26/files) · [Original submission PR](https://github.com/Data-AI-IDDA/m7-04-lab-fastapi-ml-serving/pull/26) · [Original course repo](https://github.com/Data-AI-IDDA/m7-04-lab-fastapi-ml-serving)
